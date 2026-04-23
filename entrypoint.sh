@@ -7,8 +7,10 @@ role="${DISCOURSE_ROLE:-web}"
 
 case "$role" in
   web)
+    # Migrations run on every web pod start. They're idempotent and
+    # cheap when there's nothing to do; on a fresh deploy after an
+    # image bump they apply any new schema.
     bundle exec rake db:migrate
-    bundle exec rake assets:precompile
     exec bundle exec unicorn -c config/unicorn.conf.rb
     ;;
   sidekiq)
