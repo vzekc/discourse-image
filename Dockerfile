@@ -28,11 +28,13 @@ RUN git clone --branch "${DOCKER_MANAGER_REF}" --depth 1 \
 # Re-bundle picks up any plugin Gemfile entries.
 RUN bundle install --jobs 4 --retry 3
 
-# Precompile assets so the running pod doesn't have to. Skip if the
-# plugins introduce JS/CSS that's already covered by the base image
-# (no harm done — precompile is idempotent).
-RUN SKIP_EMBER_CLI_COMPILE=0 bundle exec rake assets:precompile
-
+# Asset precompile happens at pod startup, not at image build:
+# Discourse's initializers read secret_key_base from Redis even during
+# precompile, so building requires a live Redis. Compiling at runtime
+# costs ~30s of extra startup time but avoids a Redis sidecar in the
+# build pipeline. The official base image already ships compiled assets
+# for its bundled plugins; only the three custom plugins need new
+# compilation work.
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
